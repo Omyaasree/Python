@@ -1,0 +1,10 @@
+The total number of steps taken this week were: 73976.
+The maximum number of steps taken this week were: 19210.
+The average heart rate for the week was: 88.29.
+The total number of hours slept this week was: 47.50.
+The least amount of hours slept this week was: 4.70.
+The total number of steps taken this week were: 73976.
+The maximum number of steps taken this week were: 19210.
+The average heart rate for the week was: 88.29.
+The total number of hours slept this week was: 47.50.
+The least amount of hours slept this week was: 4.70.
