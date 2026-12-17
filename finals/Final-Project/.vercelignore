@@ -4,3 +4,5 @@ FINAL PROJECT REPORT.pdf
 __pycache__/
 *.pyc
 .env
+.vercel
+.env*
