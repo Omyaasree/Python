@@ -15,11 +15,10 @@ Final project for CS110 at the University of San Francisco, by Omyaasree Balaji.
 ```bash
 pip install flask requests
 export LAST_FM_API_KEY=your_last_fm_api_key
-export FLASK_SECRET_KEY=any_long_random_string
 python3 HarmonyHub-omyaasree.py
 ```
 
-Then open http://localhost:5000. Get a Last.fm API key at https://www.last.fm/api/account/create. The keys are read from the environment and are not stored in the code.
+Then open http://localhost:5000. Get a Last.fm API key at https://www.last.fm/api/account/create. The key is read from the environment and is not stored in the code.
 
 ## Files
 

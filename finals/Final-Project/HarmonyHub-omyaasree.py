@@ -6,22 +6,20 @@
 #
 # Run it with:
 #   export LAST_FM_API_KEY=your_key_here
-#   export FLASK_SECRET_KEY=any_long_random_string
 #   python3 HarmonyHub-omyaasree.py
 
 
+import json
 import os
-import secrets
 
 import requests
-from flask import Flask, render_template, request, session, redirect, url_for
+from flask import Flask, render_template, request, redirect, url_for
 
 
 app = Flask(__name__)
 
-# Keys come from the environment so they never live in the code.
+# The key comes from the environment so it never lives in the code.
 LAST_FM_API_KEY = os.environ.get('LAST_FM_API_KEY', '')
-app.secret_key = os.environ.get('FLASK_SECRET_KEY') or secrets.token_hex(16)
 
 LAST_FM_URL = 'https://ws.audioscrobbler.com/2.0/'
 
@@ -97,10 +95,6 @@ def form_input():
     except RuntimeError as error:
         return render_template('form_input.html', keyword=keyword, tracks=[], top=0, error=str(error))
 
-    # Keep the results so the next page knows what each checkbox meant.
-    session['track_checkboxes'] = tracks
-    session['keyword'] = keyword
-
     top = tracks[0]['listeners'] if tracks else 0
     return render_template('form_input.html', keyword=keyword, tracks=tracks, top=top, error=None)
 
@@ -108,14 +102,23 @@ def form_input():
 # Show the tracks the user picked as a mixtape.
 @app.route('/selected_songs', methods=['POST'])
 def selected_songs():
-    track_checkboxes = session.get('track_checkboxes', [])
-    keyword = session.get('keyword', '')
+    keyword = request.form.get('keyword', '').strip()
 
+    # Each checkbox carries its own track as JSON, so no server-side
+    # session is needed. That keeps the app working on serverless hosts.
     selected_tracks = []
-    for index in request.form.getlist('selected_tracks'):
-        int_index = to_int(index)
-        if 0 <= int_index < len(track_checkboxes):
-            selected_tracks.append(track_checkboxes[int_index])
+    for value in request.form.getlist('selected_tracks'):
+        try:
+            track = json.loads(value)
+        except ValueError:
+            continue
+        if not isinstance(track, dict):
+            continue
+        selected_tracks.append({
+            'name': str(track.get('name', 'Untitled')),
+            'artist': str(track.get('artist', 'Unknown artist')),
+            'listeners': to_int(track.get('listeners')),
+        })
 
     # Split the tape into two sides, like a real cassette.
     half = (len(selected_tracks) + 1) // 2

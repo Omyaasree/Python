@@ -40,11 +40,12 @@
       </div>
 
       <form id="pick" action="{{ url_for('selected_songs') }}" method="post">
+        <input type="hidden" name="keyword" value="{{ keyword }}">
         <ol class="tracks">
           {% for track in tracks %}
             <li>
               <label class="track">
-                <input type="checkbox" name="selected_tracks" value="{{ loop.index0 }}">
+                <input type="checkbox" name="selected_tracks" value='{{ track|tojson }}'>
                 <span class="tick" aria-hidden="true"></span>
                 <span class="track-text">
                   <span class="track-name">{{ track.name }}</span>
