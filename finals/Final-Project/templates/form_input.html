@@ -1,0 +1,87 @@
+<!-- Search results for form_input(). Each track has a checkbox. -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Songs for “{{ keyword }}” · HarmonyHub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="page-results">
+  <header class="bar bar-blue">
+    <a class="mark" href="{{ url_for('welcome') }}">HarmonyHub</a>
+    <form class="search search-small" action="{{ url_for('form_input') }}" method="post">
+      <label class="sr-only" for="keyword">Word to search for</label>
+      <input id="keyword" type="text" name="keyword" value="{{ keyword }}" autocomplete="off" required>
+      <button type="submit">Search</button>
+    </form>
+  </header>
+
+  <main class="results">
+    {% if error %}
+      <div class="notice">
+        <h1>That search didn't work.</h1>
+        <p>{{ error }}</p>
+        <a class="btn" href="{{ url_for('welcome') }}">Start over</a>
+      </div>
+    {% elif not tracks %}
+      <div class="notice">
+        <h1>No songs match “{{ keyword }}”.</h1>
+        <p>Try a shorter or more common word.</p>
+        <a class="btn" href="{{ url_for('welcome') }}">Search again</a>
+      </div>
+    {% else %}
+      <div class="results-head">
+        <h1>{{ tracks|length }} songs for “{{ keyword }}”</h1>
+        <p>Pick the songs you want on your tape. The bar shows how many people listen to each one on Last.fm, next to the most played match.</p>
+      </div>
+
+      <form id="pick" action="{{ url_for('selected_songs') }}" method="post">
+        <ol class="tracks">
+          {% for track in tracks %}
+            <li>
+              <label class="track">
+                <input type="checkbox" name="selected_tracks" value="{{ loop.index0 }}">
+                <span class="tick" aria-hidden="true"></span>
+                <span class="track-text">
+                  <span class="track-name">{{ track.name }}</span>
+                  <span class="track-artist">{{ track.artist }}</span>
+                </span>
+                <span class="track-pop">
+                  <span class="track-count">{{ track.listeners|commas }} listeners</span>
+                  <span class="meter"><span style="width: {{ ((track.listeners / top * 100) if top else 0)|round(1) }}%"></span></span>
+                </span>
+              </label>
+            </li>
+          {% endfor %}
+        </ol>
+
+        <div class="tray">
+          <p class="tray-count" id="tray-count" aria-live="polite">Nothing picked yet</p>
+          <button type="submit" class="btn btn-pink" id="make">Make my mixtape</button>
+        </div>
+      </form>
+    {% endif %}
+  </main>
+
+  <script>
+    // Keep the tray count in step with the checkboxes.
+    (function () {
+      var form = document.getElementById('pick');
+      if (!form) return;
+      var count = document.getElementById('tray-count');
+      var make = document.getElementById('make');
+      function update() {
+        var n = form.querySelectorAll('input[name="selected_tracks"]:checked').length;
+        count.textContent = n === 0 ? 'Nothing picked yet' : n + (n === 1 ? ' song picked' : ' songs picked');
+        make.disabled = n === 0;
+      }
+      form.addEventListener('change', update);
+      update();
+    })();
+  </script>
+</body>
+</html>

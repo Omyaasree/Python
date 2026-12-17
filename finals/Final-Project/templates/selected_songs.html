@@ -1,0 +1,67 @@
+<!-- The finished mixtape for selected_songs(). -->
+{% from "_cassette.html" import cassette %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Your “{{ keyword }}” mixtape · HarmonyHub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="page-tape">
+  <header class="bar">
+    <a class="mark" href="{{ url_for('welcome') }}">HarmonyHub</a>
+    <span class="bar-note">Thanks for listening</span>
+  </header>
+
+  <main class="tape">
+    {% if tracks %}
+      <div class="tape-top">
+        <div class="tape-art">{{ cassette(keyword ~ ' mix') }}</div>
+        <div class="tape-title">
+          <h1>Your “{{ keyword }}” mixtape</h1>
+          <p>{{ tracks|length }} {{ 'song' if tracks|length == 1 else 'songs' }}, split across two sides.</p>
+        </div>
+      </div>
+
+      <div class="jcard">
+        <section class="side">
+          <h2>Side A</h2>
+          <ol>
+            {% for track in side_a %}
+              <li><span class="side-name">{{ track.name }}</span><span class="side-artist">{{ track.artist }}</span></li>
+            {% endfor %}
+          </ol>
+        </section>
+        <section class="side">
+          <h2>Side B</h2>
+          {% if side_b %}
+            <ol start="{{ side_a|length + 1 }}">
+              {% for track in side_b %}
+                <li><span class="side-name">{{ track.name }}</span><span class="side-artist">{{ track.artist }}</span></li>
+              {% endfor %}
+            </ol>
+          {% else %}
+            <p class="side-empty">Pick one more song to fill side B.</p>
+          {% endif %}
+        </section>
+      </div>
+    {% else %}
+      <div class="notice notice-dark">
+        <h1>Your tape is empty.</h1>
+        <p>Go back and tick at least one song.</p>
+      </div>
+    {% endif %}
+
+    <div class="tape-actions">
+      {% if keyword %}
+        <a class="btn btn-ghost" href="{{ url_for('form_input', keyword=keyword) }}">Back to the songs</a>
+      {% endif %}
+      <a class="btn btn-pink" href="{{ url_for('welcome') }}">Make another tape</a>
+    </div>
+  </main>
+</body>
+</html>

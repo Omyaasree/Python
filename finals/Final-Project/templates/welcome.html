@@ -1,0 +1,46 @@
+<!-- Welcome page for welcome(). It is also the search form. -->
+{% from "_cassette.html" import cassette %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HarmonyHub: make a mixtape from one word</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="page-home">
+  <header class="bar">
+    <a class="mark" href="{{ url_for('welcome') }}">HarmonyHub</a>
+    <span class="bar-note">Songs from Last.fm</span>
+  </header>
+
+  <main class="home">
+    <div class="home-copy">
+      <h1>Type one word.<br>Leave with a mixtape.</h1>
+      <p class="home-lede">HarmonyHub finds thirty songs on Last.fm that match your word. Pick the ones you like and it gives them back as a two-sided tape.</p>
+
+      <form class="search search-big" action="{{ url_for('form_input') }}" method="post">
+        <label class="sr-only" for="keyword">Word to search for</label>
+        <input id="keyword" type="text" name="keyword" placeholder="rain, midnight, gold…" autocomplete="off" required autofocus>
+        <button type="submit">Find songs</button>
+      </form>
+
+      <p class="tries">
+        <span>Or try</span>
+        {% for word in ['rain', 'midnight', 'summer', 'home', 'stars'] %}
+          <a href="{{ url_for('form_input', keyword=word) }}">{{ word }}</a>
+        {% endfor %}
+      </p>
+    </div>
+
+    <div class="home-tape" aria-hidden="true">
+      {{ cassette('your word here') }}
+    </div>
+  </main>
+
+  <footer class="foot">Built by Omyaasree Balaji for CS110 at the University of San Francisco.</footer>
+</body>
+</html>

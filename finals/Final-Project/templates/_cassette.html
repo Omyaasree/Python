@@ -1,0 +1,30 @@
+{# A cassette drawn in SVG. label is the text written on the tape. #}
+{% macro cassette(label, spinning=true) %}
+<svg class="cassette{% if spinning %} is-spinning{% endif %}" viewBox="0 0 320 204" role="img" aria-label="Cassette tape labelled {{ label }}">
+  <rect x="2" y="2" width="316" height="200" rx="16" fill="#14162b"/>
+  <circle cx="18" cy="18" r="4" fill="#2c3050"/>
+  <circle cx="302" cy="18" r="4" fill="#2c3050"/>
+  <circle cx="18" cy="186" r="4" fill="#2c3050"/>
+  <circle cx="302" cy="186" r="4" fill="#2c3050"/>
+  <rect x="26" y="22" width="268" height="114" rx="8" fill="#ffffff"/>
+  <rect x="26" y="22" width="268" height="12" rx="6" fill="#ff9cc7"/>
+  <rect x="26" y="28" width="268" height="6" fill="#ff9cc7"/>
+  <text x="44" y="60" class="cassette-label">{{ label|truncate(22, true, '…') }}</text>
+  <line x1="44" y1="68" x2="276" y2="68" stroke="#e4e5ee" stroke-width="1.5"/>
+  <rect x="88" y="80" width="144" height="44" rx="22" fill="#262a46"/>
+  <rect x="140" y="92" width="40" height="20" rx="3" fill="#3a3f63"/>
+  <g class="reel">
+    <circle cx="116" cy="102" r="17" fill="#ffffff"/>
+    <circle cx="116" cy="102" r="10" fill="none" stroke="#14162b" stroke-width="5" stroke-dasharray="4 3.85"/>
+    <circle cx="116" cy="102" r="3.5" fill="#14162b"/>
+  </g>
+  <g class="reel">
+    <circle cx="204" cy="102" r="17" fill="#ffffff"/>
+    <circle cx="204" cy="102" r="10" fill="none" stroke="#14162b" stroke-width="5" stroke-dasharray="4 3.85"/>
+    <circle cx="204" cy="102" r="3.5" fill="#14162b"/>
+  </g>
+  <path d="M74 202 L88 158 H232 L246 202 Z" fill="#20233d"/>
+  <circle cx="112" cy="184" r="5" fill="#14162b"/>
+  <circle cx="208" cy="184" r="5" fill="#14162b"/>
+</svg>
+{% endmacro %}
