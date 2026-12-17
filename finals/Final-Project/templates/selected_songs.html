@@ -1,11 +1,47 @@
-<!-- The finished mixtape for selected_songs(). -->
+<!-- A finished mixtape, for tape() and selected_songs(). Anyone with the link can open it. -->
 {% from "_cassette.html" import cassette %}
+{% macro song(track) %}
+  <li>
+    <div class="side-row">
+      {% if track.cover %}
+        <img class="side-cover" src="{{ track.cover }}" alt="" width="44" height="44" loading="lazy">
+      {% else %}
+        <span class="side-cover cover-blank" aria-hidden="true"></span>
+      {% endif %}
+      <span class="side-text">
+        <span class="side-name">{{ track.name }}</span>
+        <span class="side-artist">{{ track.artist }}</span>
+        {% set q = (track.name ~ ' ' ~ track.artist)|urlencode %}
+        <span class="listen">
+          <a href="https://open.spotify.com/search/{{ q }}" target="_blank" rel="noopener">Spotify</a>
+          <a href="https://music.youtube.com/search?q={{ q }}" target="_blank" rel="noopener">YouTube Music</a>
+          <a href="{{ track.url or ('https://music.apple.com/us/search?term=' ~ q) }}" target="_blank" rel="noopener">Apple Music</a>
+        </span>
+      </span>
+      {% if track.preview %}
+        <button type="button" class="play" data-src="{{ track.preview }}" aria-label="Play a preview of {{ track.name }}" aria-pressed="false"></button>
+      {% endif %}
+    </div>
+  </li>
+{% endmacro %}
+{% set share_title = (label.sender ~ ' made you a mixtape') if label.sender else label.title %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Your “{{ keyword }}” mixtape · HarmonyHub</title>
+  <title>{{ label.title }} · HarmonyHub</title>
+  {% if tracks %}
+    {% set names = [] %}{% for t in tracks[:3] %}{% set _ = names.append(t.name ~ ' by ' ~ t.artist) %}{% endfor %}
+    <meta name="description" content="{{ label.note or (tracks|length ~ ' songs: ' ~ names|join(', ') ~ (' and more.' if tracks|length > 3 else '.')) }}">
+    <meta property="og:type" content="music.playlist">
+    <meta property="og:title" content="{{ share_title }}">
+    <meta property="og:description" content="{{ label.note or (tracks|length ~ ' songs: ' ~ names|join(', ') ~ (' and more.' if tracks|length > 3 else '.')) }}">
+    <meta property="og:image" content="{{ url_for('static', filename='og.png', _external=True, _scheme='https') }}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+  {% endif %}
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&display=swap" rel="stylesheet">
@@ -14,54 +50,185 @@
 <body class="page-tape">
   <header class="bar">
     <a class="mark" href="{{ url_for('welcome') }}">HarmonyHub</a>
-    <span class="bar-note">Thanks for listening</span>
+    <a class="bar-note" href="{{ url_for('welcome') }}">Make your own tape</a>
   </header>
 
   <main class="tape">
-    {% if tracks %}
+    {% if error %}
+      <div class="notice notice-dark">
+        <h1>This tape didn't load.</h1>
+        <p>{{ error }}</p>
+      </div>
+    {% elif tracks %}
       <div class="tape-top">
-        <div class="tape-art">{{ cassette(keyword ~ ' mix') }}</div>
+        <div class="tape-art">{{ cassette(label.title) }}</div>
         <div class="tape-title">
-          <h1>Your “{{ keyword }}” mixtape</h1>
-          <p>{{ tracks|length }} {{ 'song' if tracks|length == 1 else 'songs' }}, split across two sides.</p>
+          {% if label.sender %}<p class="tape-from">A mixtape from {{ label.sender }}</p>{% endif %}
+          <h1>{{ label.title }}</h1>
+          {% if label.note %}<p class="tape-note">“{{ label.note }}”</p>{% endif %}
+          <p class="tape-count">{{ tracks|length }} {{ 'song' if tracks|length == 1 else 'songs' }} on two sides. Press play to hear 30 seconds of any of them.</p>
         </div>
       </div>
+
+      <details class="label-edit"{% if not label.sender and not label.custom_title and not label.note %} open{% endif %}>
+        <summary>Write on the label</summary>
+        <form method="get" action="{{ url_for('tape') }}">
+          <input type="hidden" name="k" value="{{ keyword }}">
+          {% for key, value in songs.items() %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+          <div class="fields">
+            <label>Tape name<input type="text" name="title" maxlength="40" value="{{ label.custom_title }}" placeholder="{{ label.title }}"></label>
+            <label>From<input type="text" name="from" maxlength="30" value="{{ label.sender }}" placeholder="Your name"></label>
+            <label class="field-wide">Note<input type="text" name="note" maxlength="140" value="{{ label.note }}" placeholder="For the drive home, for when you miss me…"></label>
+          </div>
+          <button type="submit" class="btn btn-pink">Save the label</button>
+          <p class="hint">Saving makes a new link with your label on it. Share that one.</p>
+        </form>
+      </details>
 
       <div class="jcard">
         <section class="side">
           <h2>Side A</h2>
           <ol>
-            {% for track in side_a %}
-              <li>{% if track.cover %}<img class="side-cover" src="{{ track.cover }}" alt="" width="40" height="40" loading="lazy">{% endif %}<span class="side-text"><span class="side-name">{{ track.name }}</span><span class="side-artist">{{ track.artist }}</span></span></li>
-            {% endfor %}
+            {% for track in side_a %}{{ song(track) }}{% endfor %}
           </ol>
         </section>
         <section class="side">
           <h2>Side B</h2>
           {% if side_b %}
             <ol start="{{ side_a|length + 1 }}">
-              {% for track in side_b %}
-                <li>{% if track.cover %}<img class="side-cover" src="{{ track.cover }}" alt="" width="40" height="40" loading="lazy">{% endif %}<span class="side-text"><span class="side-name">{{ track.name }}</span><span class="side-artist">{{ track.artist }}</span></span></li>
-              {% endfor %}
+              {% for track in side_b %}{{ song(track) }}{% endfor %}
             </ol>
           {% else %}
             <p class="side-empty">Pick one more song to fill side B.</p>
           {% endif %}
         </section>
       </div>
+
+      <div class="share">
+        <section class="share-card">
+          <h2>Send it to a friend</h2>
+          <p>The link opens this tape with its label, previews and a way to play every song. They don't need an account.</p>
+          <div class="share-link">
+            <label class="sr-only" for="share-url">Link to this tape</label>
+            <input id="share-url" type="text" readonly value="{{ request.url }}">
+            <button type="button" class="btn btn-pink" id="share-btn">Share link</button>
+          </div>
+          <button type="button" class="btn btn-line" id="copy-list">Copy the song list</button>
+          <p class="hint" id="share-status" aria-live="polite"></p>
+        </section>
+
+        <section class="share-card">
+          <h2>Make it a playlist</h2>
+          <p>Spotify, YouTube Music and Apple Music don't let other sites add playlists to your account. A free transfer tool can, from this list.</p>
+          <ol class="steps">
+            <li>Copy the list, or download it as a spreadsheet.</li>
+            <li>Open <a href="https://www.tunemymusic.com/" target="_blank" rel="noopener">TuneMyMusic</a> or <a href="https://soundiiz.com/" target="_blank" rel="noopener">Soundiiz</a> and import it as text or a file.</li>
+            <li>Pick Spotify, YouTube Music or Apple Music, and it builds the playlist.</li>
+          </ol>
+          <div class="share-buttons">
+            <button type="button" class="btn btn-ink" id="copy-import">Copy list for import</button>
+            <a class="btn btn-line" id="csv" href="#" download="{{ label.title }}.csv">Download CSV</a>
+          </div>
+          <p class="hint" id="import-status" aria-live="polite"></p>
+        </section>
+      </div>
+
+      <script type="application/json" id="tape-data">{{ {'title': label.title, 'sender': label.sender, 'note': label.note, 'tracks': tracks}|tojson }}</script>
     {% else %}
       <div class="notice notice-dark">
-        <h1>Your tape is empty.</h1>
-        <p>Go back and tick at least one song.</p>
+        <h1>This tape has no songs.</h1>
+        <p>Pick at least one song to make a tape.</p>
       </div>
     {% endif %}
 
     <div class="tape-actions">
       {% if keyword %}
-        <a class="btn btn-ghost" href="{{ url_for('form_input', keyword=keyword) }}">Back to the songs</a>
+        <a class="btn btn-ghost" href="{{ url_for('form_input', keyword=keyword) }}">More “{{ keyword }}” songs</a>
       {% endif %}
-      <a class="btn btn-pink" href="{{ url_for('welcome') }}">Make another tape</a>
+      <a class="btn btn-pink" href="{{ url_for('welcome') }}">Make a new tape</a>
     </div>
   </main>
+
+  <script>
+    (function () {
+      var dataEl = document.getElementById('tape-data');
+      if (!dataEl) return;
+      var tape = JSON.parse(dataEl.textContent);
+      var url = location.href;
+      var shareUrl = document.getElementById('share-url');
+      shareUrl.value = url;
+      shareUrl.addEventListener('focus', function () { shareUrl.select(); });
+
+      function say(id, text) {
+        var el = document.getElementById(id);
+        el.textContent = text;
+        clearTimeout(el._t);
+        el._t = setTimeout(function () { el.textContent = ''; }, 2600);
+      }
+      function copy(text, id, done) {
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(text).then(function () { say(id, done); }, function () { say(id, 'Copy failed. Select the text and copy it yourself.'); });
+        } else {
+          var t = document.createElement('textarea');
+          t.value = text; document.body.appendChild(t); t.select();
+          try { document.execCommand('copy'); say(id, done); } catch (e) { say(id, 'Copy failed.'); }
+          t.remove();
+        }
+      }
+
+      // A list that reads well in a chat.
+      function chatList() {
+        var head = tape.title + (tape.sender ? ', from ' + tape.sender : '');
+        var lines = tape.tracks.map(function (t, i) { return (i + 1) + '. ' + t.name + ', ' + t.artist; });
+        return head + (tape.note ? '\n' + tape.note : '') + '\n\n' + lines.join('\n') + '\n\nListen: ' + url;
+      }
+      // One "Artist - Title" per line, the format transfer tools read best.
+      function importList() {
+        return tape.tracks.map(function (t) { return t.artist + ' - ' + t.name; }).join('\n');
+      }
+      function csvCell(v) { v = String(v || ''); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+
+      document.getElementById('share-btn').addEventListener('click', function () {
+        var title = tape.sender ? tape.sender + ' made you a mixtape' : tape.title;
+        if (navigator.share) {
+          navigator.share({ title: title, text: title + ': ' + tape.title, url: url }).catch(function () {});
+        } else {
+          copy(url, 'share-status', 'Link copied. Paste it to a friend.');
+        }
+      });
+      document.getElementById('copy-list').addEventListener('click', function () {
+        copy(chatList(), 'share-status', 'Song list copied, with the link at the end.');
+      });
+      document.getElementById('copy-import').addEventListener('click', function () {
+        copy(importList(), 'import-status', 'Copied ' + tape.tracks.length + ' songs. Paste them into the transfer tool.');
+      });
+
+      var rows = [['Title', 'Artist', 'Album']].concat(tape.tracks.map(function (t) { return [t.name, t.artist, t.album]; }));
+      var csv = rows.map(function (r) { return r.map(csvCell).join(','); }).join('\r\n');
+      document.getElementById('csv').href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+    })();
+
+    // One shared player for the 30-second previews.
+    (function () {
+      var audio = new Audio();
+      var current = null;
+      function stop() {
+        if (current) { current.classList.remove('is-playing'); current.setAttribute('aria-pressed', 'false'); }
+        current = null;
+      }
+      document.addEventListener('click', function (e) {
+        var btn = e.target.closest('.play');
+        if (!btn) return;
+        if (current === btn) { audio.pause(); stop(); return; }
+        stop();
+        audio.src = btn.dataset.src;
+        audio.play().catch(stop);
+        current = btn;
+        btn.classList.add('is-playing');
+        btn.setAttribute('aria-pressed', 'true');
+      });
+      audio.addEventListener('ended', stop);
+    })();
+  </script>
 </body>
 </html>

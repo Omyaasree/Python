@@ -10,7 +10,16 @@ Final project for CS110 at the University of San Francisco, by Omyaasree Balaji.
 
 - **Home**: the search field, plus a few example words to try.
 - **Results**: the matching songs with album art and a 30-second preview button. A tray at the bottom counts what you've picked.
-- **Mixtape**: your picks as a cassette, split into side A and side B.
+- **Tape**: your picks as a cassette, split into side A and side B. Every tape has its own link.
+
+## Sharing a tape
+
+- **Write on the label.** Give the tape a name, say who it's from and add a short note. Saving makes a new link with the label on it.
+- **Send it to a friend.** The link opens the same tape, with previews and buttons that open each song in Spotify, YouTube Music or Apple Music. Pasted into a chat, it shows a preview card that says who made the tape.
+- **Copy the song list.** A numbered list with the link at the end, for chats that don't show previews.
+- **Make it a playlist.** Spotify, YouTube Music and Apple Music don't let other sites add playlists to your account, so the tape gives you the list as "Artist - Title" lines or a CSV. Paste or upload it into a transfer tool such as TuneMyMusic or Soundiiz and pick where the playlist should go.
+
+The link holds the tape itself: iTunes song IDs plus the label, so nothing is stored on a server.
 
 ## Where the songs come from
 
