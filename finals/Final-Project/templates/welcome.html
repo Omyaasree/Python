@@ -14,13 +14,13 @@
 <body class="page-home">
   <header class="bar">
     <a class="mark" href="{{ url_for('welcome') }}">HarmonyHub</a>
-    <span class="bar-note">Songs from Last.fm</span>
+    <span class="bar-note">A mixtape maker</span>
   </header>
 
   <main class="home">
     <div class="home-copy">
       <h1>Type one word.<br>Leave with a mixtape.</h1>
-      <p class="home-lede">HarmonyHub finds thirty songs on Last.fm that match your word. Pick the ones you like and it gives them back as a two-sided tape.</p>
+      <p class="home-lede">HarmonyHub finds thirty songs that match your word. Pick the ones you like and it gives them back as a two-sided tape.</p>
 
       <form class="search search-big" action="{{ url_for('form_input') }}" method="post">
         <label class="sr-only" for="keyword">Word to search for</label>

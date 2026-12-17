@@ -1,12 +1,17 @@
 # omyaasree balaji
 # CS110
 # Final project
-# HarmonyHub: search Last.fm for a word, pick the tracks you like,
+# HarmonyHub: search for a word, pick the tracks you like,
 # and get them back as a mixtape.
 #
+# Songs come from the iTunes Search API, which needs no key. If a
+# Last.fm API key is set, HarmonyHub uses Last.fm instead and falls back
+# to iTunes when Last.fm refuses.
+#
 # Run it with:
-#   export LAST_FM_API_KEY=your_key_here
 #   python3 HarmonyHub-omyaasree.py
+# Optional:
+#   export LAST_FM_API_KEY=your_key_here
 
 
 import json
@@ -22,53 +27,81 @@ app = Flask(__name__)
 LAST_FM_API_KEY = os.environ.get('LAST_FM_API_KEY', '')
 
 LAST_FM_URL = 'https://ws.audioscrobbler.com/2.0/'
+ITUNES_URL = 'https://itunes.apple.com/search'
+LIMIT = 30
 
 
 def to_int(value):
-    """Last.fm sends listener counts as strings. Turn them into numbers."""
+    """APIs send numbers as strings sometimes. Turn them into ints."""
     try:
         return int(value)
     except (TypeError, ValueError):
         return 0
 
 
-def search_tracks(keyword):
-    """Ask Last.fm for tracks that match the keyword.
+def safe_url(value):
+    """Only keep https links, so nothing odd ends up in an img or audio tag."""
+    value = str(value or '')
+    return value if value.startswith('https://') else ''
 
-    Returns a list of dicts with name, artist and listeners, sorted by
-    listeners, or raises RuntimeError with a message for the page.
-    """
-    if not LAST_FM_API_KEY:
-        raise RuntimeError('HarmonyHub needs a Last.fm API key. Set LAST_FM_API_KEY and restart the app.')
 
+def make_track(name, artist, album='', cover='', preview='', listeners=0):
+    return {
+        'name': str(name or 'Untitled'),
+        'artist': str(artist or 'Unknown artist'),
+        'album': str(album or ''),
+        'cover': safe_url(cover),
+        'preview': safe_url(preview),
+        'listeners': to_int(listeners),
+    }
+
+
+def search_last_fm(keyword):
+    """Tracks from Last.fm, most listened first."""
     params = {
         'method': 'track.search',
         'track': keyword,
         'api_key': LAST_FM_API_KEY,
         'format': 'json',
-        'limit': 30,
+        'limit': LIMIT,
     }
     try:
-        response = requests.get(LAST_FM_URL, params=params, timeout=10)
-        data = response.json()
+        data = requests.get(LAST_FM_URL, params=params, timeout=10).json()
     except (requests.RequestException, ValueError):
-        raise RuntimeError('Last.fm did not answer. Check your connection and try again.')
-
+        raise RuntimeError('Last.fm did not answer.')
     if 'error' in data:
         raise RuntimeError(f'Last.fm said: {data.get("message", "something went wrong")}.')
 
     tracks = data.get('results', {}).get('trackmatches', {}).get('track', [])
-
-    results = []
-    for track in tracks:
-        results.append({
-            'name': track.get('name', 'Untitled'),
-            'artist': track.get('artist', 'Unknown artist'),
-            'listeners': to_int(track.get('listeners')),
-        })
-
+    results = [make_track(t.get('name'), t.get('artist'), listeners=t.get('listeners')) for t in tracks]
     results.sort(key=lambda t: t['listeners'], reverse=True)
     return results
+
+
+def search_itunes(keyword):
+    """Tracks from the iTunes Search API, in Apple's relevance order."""
+    params = {'term': keyword, 'media': 'music', 'entity': 'song', 'limit': LIMIT, 'country': 'US'}
+    try:
+        data = requests.get(ITUNES_URL, params=params, timeout=10).json()
+    except (requests.RequestException, ValueError):
+        raise RuntimeError('The music search did not answer. Check your connection and try again.')
+
+    results = []
+    for t in data.get('results', []):
+        cover = str(t.get('artworkUrl100', '')).replace('100x100bb', '200x200bb')
+        results.append(make_track(t.get('trackName'), t.get('artistName'), t.get('collectionName'),
+                                  cover, t.get('previewUrl')))
+    return results
+
+
+def search_tracks(keyword):
+    """Return (tracks, source name). Raises RuntimeError with a message for the page."""
+    if LAST_FM_API_KEY:
+        try:
+            return search_last_fm(keyword), 'Last.fm'
+        except RuntimeError:
+            pass  # fall through to iTunes
+    return search_itunes(keyword), 'iTunes'
 
 
 # The welcome page is also the search page.
@@ -83,7 +116,7 @@ def main():
     return redirect(url_for('welcome'))
 
 
-# Search Last.fm and show the matching tracks with checkboxes.
+# Search for songs and show the matches with checkboxes.
 @app.route('/form_input', methods=['GET', 'POST'])
 def form_input():
     keyword = request.values.get('keyword', '').strip()
@@ -91,12 +124,13 @@ def form_input():
         return redirect(url_for('welcome'))
 
     try:
-        tracks = search_tracks(keyword)
+        tracks, source = search_tracks(keyword)
     except RuntimeError as error:
-        return render_template('form_input.html', keyword=keyword, tracks=[], top=0, error=str(error))
+        return render_template('form_input.html', keyword=keyword, tracks=[], top=0, source='', error=str(error))
 
-    top = tracks[0]['listeners'] if tracks else 0
-    return render_template('form_input.html', keyword=keyword, tracks=tracks, top=top, error=None)
+    # Last.fm gives listener counts for the popularity bars. iTunes doesn't.
+    top = max((t['listeners'] for t in tracks), default=0)
+    return render_template('form_input.html', keyword=keyword, tracks=tracks, top=top, source=source, error=None)
 
 
 # Show the tracks the user picked as a mixtape.
@@ -114,11 +148,8 @@ def selected_songs():
             continue
         if not isinstance(track, dict):
             continue
-        selected_tracks.append({
-            'name': str(track.get('name', 'Untitled')),
-            'artist': str(track.get('artist', 'Unknown artist')),
-            'listeners': to_int(track.get('listeners')),
-        })
+        selected_tracks.append(make_track(track.get('name'), track.get('artist'), track.get('album'),
+                                          track.get('cover'), track.get('preview'), track.get('listeners')))
 
     # Split the tape into two sides, like a real cassette.
     half = (len(selected_tracks) + 1) // 2
